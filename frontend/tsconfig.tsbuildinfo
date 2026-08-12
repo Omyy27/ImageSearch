@@ -1,0 +1,1 @@
+{"root":["./src/App.tsx","./src/api.ts","./src/main.tsx","./src/components/ResultGrid.test.tsx","./src/components/ResultGrid.tsx","./src/components/UploadBox.test.tsx","./src/components/UploadBox.tsx","./src/test/setup.ts","./vite.config.ts"],"version":"5.8.3"}

@@ -1,0 +1,17 @@
+# Render Blueprint — despliegue 1-click del backend
+# Crea un Web Service con runtime Docker, plan free.
+# Tras crear el servicio: cambia CORS_ORIGINS por tu dominio de Netlify.
+services:
+  - type: web
+    name: imagesearch-api
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/health
+    envVars:
+      - key: MODEL_FILE
+        value: onnx/vision_model_int8.onnx
+      - key: BATCH_SIZE
+        value: "8"
+      - key: CORS_ORIGINS
+        value: http://localhost:5173

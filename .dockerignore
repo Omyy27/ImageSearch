@@ -1,0 +1,11 @@
+.git
+backend/.venv
+backend/.env
+data
+frontend
+img
+*.php
+conexion.php
+**/__pycache__
+*.pyc
+vacation-image-search-engine/queries
