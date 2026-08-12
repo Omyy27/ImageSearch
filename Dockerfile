@@ -15,7 +15,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     HF_HOME=/root/.cache/huggingface \
     MODEL_FILE=${MODEL_FILE}
 
-COPY --from=ghcr.io/astral-sh/uv:latest /uv /uv/bin/uv
+COPY --from=ghcr.io/astral-sh/uv:0.12.3 /uv /uvx /bin/
 
 # libgomp necesaria para onnxruntime y faiss-cpu
 RUN apt-get update && apt-get install -y --no-install-recommends libgomp1 \
