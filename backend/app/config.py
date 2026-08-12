@@ -11,10 +11,14 @@ class Settings(BaseSettings):
     embedding_dim: int = 512
     data_dir: Path = Path(__file__).resolve().parents[2] / "data"
     max_upload_mb: int = 10
+    max_pixels: int = 25_000_000
     batch_size: int = 32
     top_k: int = 10
     use_onnx: bool = True
     cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
+    debug: bool = False
+    index_token: str = ""
+    rate_limit_per_minute: int = 20
 
     @property
     def cors_origin_list(self) -> list[str]:

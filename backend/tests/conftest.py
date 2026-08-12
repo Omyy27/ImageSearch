@@ -5,7 +5,7 @@ import numpy as np
 import pytest
 from fastapi.testclient import TestClient
 
-from app import config
+from app import config, rate_limit
 from app.state import get_store
 
 
@@ -39,6 +39,9 @@ def client(tmp_path, monkeypatch):
     monkeypatch.setattr(config.settings, "data_dir", tmp_path)
     config.settings.ensure_dirs()
     get_store.cache_clear()
+
+    monkeypatch.setattr(rate_limit.limiter, "max_requests", 1000)
+    rate_limit.limiter.reset()
 
     fake = FakeEmbedder(config.settings.embedding_dim)
     for module in ("app.services.embedder", "app.routers.images", "app.routers.search", "app.routers.index"):

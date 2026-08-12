@@ -6,10 +6,11 @@ import logging
 import uuid
 from pathlib import Path
 
-from fastapi import APIRouter, File, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 from pydantic import BaseModel
 
 from app.config import settings
+from app.rate_limit import rate_limit_check
 from app.services.embedder import get_embedder
 from app.services.indexer import sha256_file
 from app.services.vector_store import ImageMeta
@@ -40,14 +41,33 @@ def validate_image(content: bytes) -> None:
             detail=f"Imagen demasiado grande (máx {settings.max_upload_mb} MB)",
         )
     try:
-        from PIL import Image
-
         from io import BytesIO
 
+        from PIL import Image
+
         with Image.open(BytesIO(content)) as im:
+            width, height = im.size
+            if width * height > settings.max_pixels:
+                raise HTTPException(
+                    status_code=400,
+                    detail=f"Imagen demasiado grande en píxeles "
+                    f"(máx {settings.max_pixels // 1_000_000} MP)",
+                )
             im.verify()
+    except HTTPException:
+        raise
     except Exception as exc:
         raise HTTPException(status_code=400, detail="El archivo no es una imagen válida") from exc
+
+
+def read_upload_limited(file: UploadFile) -> bytes:
+    content = file.file.read(MAX_UPLOAD_BYTES + 1)
+    if len(content) > MAX_UPLOAD_BYTES:
+        raise HTTPException(
+            status_code=413,
+            detail=f"Imagen demasiado grande (máx {settings.max_upload_mb} MB)",
+        )
+    return content
 
 
 def persist_upload(content: bytes, filename: str) -> Path:
@@ -59,9 +79,9 @@ def persist_upload(content: bytes, filename: str) -> Path:
     return path
 
 
-@router.post("", response_model=ImageOut, status_code=201)
+@router.post("", response_model=ImageOut, status_code=201, dependencies=[Depends(rate_limit_check)])
 def upload_image(file: UploadFile = File(...)) -> ImageOut:
-    content = file.file.read()
+    content = read_upload_limited(file)
     validate_image(content)
     digest = sha256_file_from_bytes(content)
 

@@ -3,8 +3,9 @@
 from __future__ import annotations
 
 import logging
+import secrets
 
-from fastapi import APIRouter, BackgroundTasks
+from fastapi import APIRouter, BackgroundTasks, Depends, Header, HTTPException
 from pydantic import BaseModel
 
 from app.config import settings
@@ -16,13 +17,20 @@ logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/index", tags=["index"])
 
 
+def require_index_token(authorization: str = Header(default="")) -> None:
+    if settings.index_token and not secrets.compare_digest(
+        authorization, f"Bearer {settings.index_token}"
+    ):
+        raise HTTPException(status_code=401, detail="No autorizado")
+
+
 class IndexStatus(BaseModel):
     dataset_dir: str
     total_indexed: int
     status: str = "pending"
 
 
-@router.post("", response_model=IndexStatus, status_code=202)
+@router.post("", response_model=IndexStatus, status_code=202, dependencies=[Depends(require_index_token)])
 def start_indexing(background: BackgroundTasks) -> IndexStatus:
     store = get_store()
     background.add_task(run_indexing)

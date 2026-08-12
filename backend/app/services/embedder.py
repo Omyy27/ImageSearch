@@ -9,6 +9,7 @@ Interfaz `Embedder` con dos implementaciones:
 from __future__ import annotations
 
 import logging
+import os
 from abc import ABC, abstractmethod
 from functools import lru_cache
 from pathlib import Path
@@ -21,7 +22,7 @@ if TYPE_CHECKING:
 
 logger = logging.getLogger(__name__)
 
-MODEL_DIR = Path.home() / ".cache" / "imagesearch" / "clip-onnx"
+MODEL_DIR = Path(os.environ.get("MODEL_CACHE_DIR", str(Path.home() / ".cache" / "imagesearch" / "clip-onnx")))
 
 
 class Embedder(ABC):

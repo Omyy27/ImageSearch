@@ -12,13 +12,14 @@ ARG MODEL_FILE=onnx/vision_model.onnx
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
-    HF_HOME=/root/.cache/huggingface \
+    HF_HOME=/app/.cache/huggingface \
+    MODEL_CACHE_DIR=/app/.cache/imagesearch/clip-onnx \
     MODEL_FILE=${MODEL_FILE}
 
 COPY --from=ghcr.io/astral-sh/uv:0.12.3 /uv /uvx /bin/
 
-# libgomp necesaria para onnxruntime y faiss-cpu
-RUN apt-get update && apt-get install -y --no-install-recommends libgomp1 \
+# libgomp necesaria para onnxruntime y faiss-cpu; passwd para useradd
+RUN apt-get update && apt-get install -y --no-install-recommends libgomp1 passwd \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
@@ -36,6 +37,11 @@ RUN uv pip install --system .
 ENV DATA_DIR=/app/data
 RUN python scripts/reindex.py --dataset /app/dataset \
     && rm -rf /app/data/uploads
+
+# Ejecutar como usuario no privilegiado
+RUN useradd --create-home --uid 10001 --shell /usr/sbin/nologin appuser \
+    && chown -R appuser:appuser /app
+USER appuser
 
 EXPOSE 7860
 
