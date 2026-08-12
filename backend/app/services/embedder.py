@@ -64,7 +64,7 @@ class ONNXClipEmbedder(Embedder):
         from huggingface_hub import snapshot_download
 
         model_dir = MODEL_DIR / model_id.replace("/", "--")
-        if ONNXClipEmbedder._find_vision_model(model_dir, model_file, strict=False):
+        if ONNXClipEmbedder._find_vision_model(model_dir, model_file, strict=False).exists():
             return model_dir
         logger.info("Descargando modelo ONNX %s (%s)...", model_id, model_file or "default")
         snapshot_download(

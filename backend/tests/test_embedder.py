@@ -29,3 +29,41 @@ def test_onnx_embedder_normalizes(monkeypatch):
     assert emb.shape == (2, 512)
     norms = np.linalg.norm(emb, axis=1)
     assert np.allclose(norms, 1.0, atol=1e-4)
+
+
+def test_ensure_model_downloads_when_missing(monkeypatch, tmp_path):
+    import huggingface_hub
+
+    from app.services import embedder as module
+    from app.services.embedder import ONNXClipEmbedder
+
+    calls = []
+    monkeypatch.setattr(
+        huggingface_hub, "snapshot_download", lambda **kw: calls.append(kw)
+    )
+    monkeypatch.setattr(module, "MODEL_DIR", tmp_path)
+    ONNXClipEmbedder._ensure_model(
+        "Xenova/clip-vit-base-patch32", "onnx/vision_model_int8.onnx"
+    )
+    assert calls, "snapshot_download no se llamó: el modelo no existe y debe descargarse"
+    assert "onnx/vision_model_int8.onnx" in calls[0]["allow_patterns"]
+
+
+def test_ensure_model_skips_download_when_present(monkeypatch, tmp_path):
+    import huggingface_hub
+
+    from app.services import embedder as module
+    from app.services.embedder import ONNXClipEmbedder
+
+    model_dir = tmp_path / "Xenova--clip-vit-base-patch32" / "onnx"
+    model_dir.mkdir(parents=True)
+    (model_dir / "vision_model_int8.onnx").touch()
+    calls = []
+    monkeypatch.setattr(
+        huggingface_hub, "snapshot_download", lambda **kw: calls.append(kw)
+    )
+    monkeypatch.setattr(module, "MODEL_DIR", tmp_path)
+    ONNXClipEmbedder._ensure_model(
+        "Xenova/clip-vit-base-patch32", "onnx/vision_model_int8.onnx"
+    )
+    assert calls == []
